@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 → 2027</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      touch-action: none; background: #070b14; color: #edf2f4;
+    }
+    .tech-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background-image:
+        linear-gradient(rgba(0, 245, 212, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 212, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .audio-btn {
+      position: fixed; top: 16px; left: 16px; z-index: 40;
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      background: rgba(7, 11, 20, 0.78); color: #00f5d4;
+      font-size: 11px; letter-spacing: 1px; cursor: pointer;
+    }
+    .audio-btn.muted { color: rgba(237,242,244,0.65); border-color: rgba(237,242,244,0.25); }
+    .audio-tip {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 40; font-size: 11px; color: rgba(255,209,102,0.85);
+      background: rgba(7,11,20,0.72); padding: 4px 10px; border-radius: 999px;
+      display: none;
+    }
+    .warp-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 30; opacity: 0;
+      background: radial-gradient(circle at center, rgba(0, 245, 212, 0.24), rgba(114, 9, 183, 0.16) 55%, transparent 80%);
+    }
+    .warp-overlay.active { animation: warpFlash 0.5s ease forwards; }
+    .scan-beam {
+      position: fixed; left: 0; right: 0; height: 4px; top: -12px;
+      pointer-events: none; z-index: 31; opacity: 0;
+      background: linear-gradient(90deg, transparent, #00f5d4 25%, #fff 50%, #f72585 75%, transparent);
+    }
+    .scan-beam.active { animation: scanSweep 0.5s ease forwards; }
+    @keyframes warpFlash { 0%{opacity:0} 35%{opacity:1} 100%{opacity:0} }
+    @keyframes scanSweep { 0%{top:-8%;opacity:0} 20%{opacity:1} 100%{top:108%;opacity:0} }
+
+    .dots {
+      position: fixed; right: 12px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 7px; z-index: 35;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(0,245,212,0.3); transition: .3s; }
+    .dot.active { height: 17px; border-radius: 99px; background: #00f5d4; box-shadow: 0 0 10px #00f5d4; }
+
+    .pages-wrapper { width: 100%; height: 100%; position: relative; }
+    .page {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; padding: 24px;
+      opacity: 0; pointer-events: none; transform: scale(0.96);
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .page.active { opacity: 1; pointer-events: auto; transform: scale(1); z-index: 2; }
+
+    #page0 { background: radial-gradient(circle at 50% 24%, #1f283b 0%, #0d1320 60%, #05080f 100%); }
+    #page1 { background: radial-gradient(circle at 50% 25%, #2b193d 0%, #141827 58%, #070b14 100%); }
+    #page2 { background: radial-gradient(circle at 50% 20%, #3a1c4a 0%, #1b2238 60%, #090d16 100%); }
+    #page3 { background: radial-gradient(circle at 50% 30%, #0f3d5e 0%, #111d33 62%, #070b14 100%); }
+    #page4 { background: radial-gradient(circle at 50% 25%, #591d45 0%, #241633 60%, #0c0914 100%); }
+    #page5 { background: radial-gradient(circle at 50% 20%, #4a2c18 0%, #1f1b2e 60%, #090b14 100%); }
+
+    .encounter-box {
+      max-width: 350px; width: 100%; text-align: left; padding: 34px 26px;
+      border-radius: 28px; background: rgba(10,16,30,0.82);
+      border: 1px solid rgba(255,209,102,0.3); z-index: 5;
+    }
+    .encounter-tag, .cipher-line {
+      font-size: 11px; letter-spacing: 2px; color: rgba(0,245,212,0.75);
+      margin-bottom: 12px; font-family: ui-monospace, Menlo, monospace;
+    }
+    .encounter-tag { color: rgba(255,209,102,0.8); }
+    .oh-ho { font-size: 36px; font-weight: 900; color: #ffd166; margin-bottom: 14px; }
+    .encounter-line { font-size: 19px; line-height: 1.75; font-weight: 600; }
+    .encounter-sub { margin-top: 14px; font-size: 13px; color: rgba(144,224,239,0.75); }
+
+    .card {
+      background: rgba(255,255,255,0.95); width: 100%; max-width: 380px;
+      border-radius: 28px; padding: 36px 26px; text-align: center;
+      color: #4a2335; z-index: 5; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .card.dark {
+      background: rgba(13,20,36,0.9); color: #edf2f4;
+      border: 1px solid rgba(0,245,212,0.35);
+    }
+
+    .seal-wrap { position: relative; width: 100%; max-width: 260px; margin: 0 auto; border-radius: 24px; overflow: hidden; }
+    .big-year-btn {
+      display: block; width: 100%; padding: 22px 24px; font-size: 38px;
+      font-weight: 900; letter-spacing: 4px; border: none; border-radius: 24px; cursor: pointer;
+    }
+    .btn-2026 { background: linear-gradient(135deg, #ff2a5f, #b5179e); color: #fff; }
+    .btn-2027 { background: linear-gradient(135deg, #00f5d4, #00bbf9); color: #07111e; }
+
+    .tear-strip {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; border-radius: 24px; cursor: grab; user-select: none;
+      background: repeating-linear-gradient(-45deg, #ffd166, #ffd166 10px, #f4a261 10px, #f4a261 20px);
+      color: #1d1e2c; font-weight: 900; font-size: 13px;
+      transition: transform .25s ease, opacity .25s ease;
+    }
+    .tear-strip.torn { transform: translateX(135%) rotate(14deg); opacity: 0; pointer-events: none; }
+
+    .shell-stage { position: relative; width: 240px; height: 112px; margin: 0 auto; }
+    .shell-lid {
+      position: absolute; inset: 0; z-index: 2; border-radius: 24px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.24), rgba(0,245,212,0.14));
+      backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.45);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: transform .45s ease, opacity .35s ease;
+    }
+    .shell-lid.popped { transform: translateY(-130px) rotate(-14deg); opacity: 0; pointer-events: none; }
+
+    .veil-layer { position: relative; width: 100%; max-width: 340px; min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5; }
+    #veilCanvas { position: absolute; inset: -18px; width: calc(100% + 36px); height: calc(100% + 36px); border-radius: 28px; z-index: 8; transition: opacity .5s ease; }
+    #veilCanvas.cleared { opacity: 0; pointer-events: none; }
+
+    .believe-text { font-size: 26px; font-weight: 800; line-height: 1.72; text-align: center; }
+    .you-repeat { display: inline-block; color: #00f5d4; font-size: 31px; letter-spacing: 4px; }
+
+    .sit-btn, .next-btn {
+      margin-top: 22px; border: none; border-radius: 999px;
+      padding: 13px 26px; font-size: 15px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, #ff5f8a, #d6336c); color: #fff;
+      position: relative; z-index: 12;
+    }
+    .sit-btn { width: 100%; background: rgba(0,245,212,0.16); color: #00f5d4; border: 1px solid rgba(0,245,212,0.6); }
+    .next-btn.ghost { background: rgba(0,245,212,0.16); color: #00f5d4; border: 1px solid rgba(0,245,212,0.6); }
+
+    .pig-wiggle { font-size: 76px; display: inline-block; animation: wiggle 1.2s ease-in-out infinite; }
+    @keyframes wiggle { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} }
+    .final-text { font-size: 28px; font-weight: 900; color: #c2255c; line-height: 1.5; margin: 10px 0 12px; }
+    .sub-whisper { font-size: 13px; color: #7c4d63; margin-bottom: 12px; }
+
+    .bless-title { font-size: 22px; font-weight: 800; color: #d6336c; margin-bottom: 16px; }
+    .bless-lines { font-size: 21px; font-weight: 800; line-height: 1.9; color: #5c2b29; }
+    .bless-lines span { display: block; }
+    .bless-highlight { margin-top: 10px; font-size: 23px; color: #d90429; }
+    .footer-sign { margin-top: 14px; font-size: 11px; color: #9d6b80; }
+
+    .chaos-item, .confetti { position: fixed; top: -40px; pointer-events: none; z-index: 3; animation: fall linear forwards; }
+    .chaos-item { font-weight: 800; white-space: nowrap; }
+    .confetti { font-size: 20px; z-index: 4; }
+    @keyframes fall { to { transform: translateY(115vh) rotate(260deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <audio id="bgm" src="./base.mp3" loop preload="auto"></audio>
+  <button class="audio-btn muted" id="audioBtn" onclick="toggleAudio()">♪ 十年</button>
+  <div class="audio-tip" id="audioTip">未检测到 base.mp3（检查仓库根目录文件名）</div>
+
+  <div class="tech-grid"></div>
+  <div class="warp-overlay" id="warpOverlay"></div>
+  <div class="scan-beam" id="scanBeam"></div>
+
+  <div class="dots" id="dots">
+    <div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+
+  <div class="pages-wrapper">
+    <section class="page active" id="page0">
+      <div class="encounter-box">
+        <div class="encounter-tag">FREQUENCY MATCHED · 00:00</div>
+        <div class="oh-ho">哦吼！</div>
+        <div class="encounter-line">我就知道你会点进来。<br>既然来了就坐会呗。</div>
+        <div class="encounter-sub">好久不见，路灯刚好亮着</div>
+        <button class="sit-btn" onclick="goToPage(1)">拉张椅子坐下 →</button>
+      </div>
+    </section>
+
+    <section class="page" id="page1">
+      <div class="card dark">
+        <div class="cipher-line">SIGNAL // ARCHIVE 2026</div>
+        <div class="seal-wrap">
+          <button class="big-year-btn btn-2026" onclick="trigger2026()">2026</button>
+          <div class="tear-strip" id="tearStrip"><span>✂ 划开封条</span><span>→</span></div>
+        </div>
+        <button id="p1Next" class="next-btn ghost" style="display:none;" onclick="goToPage(2)">→</button>
+      </div>
+    </section>
+
+    <section class="page" id="page2">
+      <div class="card dark">
+        <div class="cipher-line">UNLABELED · 1 LAYER LEFT</div>
+        <div class="shell-stage">
+          <button class="big-year-btn btn-2027" onclick="goToPage(3)">2027</button>
+          <div class="shell-lid" id="shellLid" onclick="popShellLid()">↑ 顶开外壳</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page3">
+      <div class="veil-layer">
+        <canvas id="veilCanvas"></canvas>
+        <div class="cipher-line">DECRYPTED · SUBJECT INTACT</div>
+        <div class="believe-text">不管世界如何纷乱<br>你一定要坚信<br><span class="you-repeat">你你你你你…</span></div>
+        <button id="p3Next" class="next-btn ghost" style="opacity:0;pointer-events:none;" onclick="goToPage(4)">→</button>
+      </div>
+    </section>
+
+    <section class="page" id="page4">
+      <div class="card">
+        <div class="pig-wiggle">🐷</div>
+        <div class="final-text">继续做你的<br>臭屁猪吧</div>
+        <p class="sub-whisper">最低配置已生效 · 2027 也要天天开心</p>
+        <button class="next-btn" onclick="goToPage(5)">→</button>
+      </div>
+    </section>
+
+    <section class="page" id="page5">
+      <div class="card">
+        <div class="bless-title">🎉 2027 🎉</div>
+        <div class="bless-lines">
+          <span>泉锟祝您吃嘛嘛香</span><span>无病无灾</span><span>无视小人</span><span>喜结善缘</span>
+          <span class="bless-highlight">想咋活就咋活</span><span>瞎活，瞎玩</span><span>自己开心就好！</span>
+        </div>
+        <div class="footer-sign">ISSUED BY 泉锟 · VALID FOREVER</div>
+        <button class="next-btn" onclick="resetAll()">↻</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const pages = ['page0','page1','page2','page3','page4','page5'];
+    let cur = 0, chaosTimer = null, tearDone = false, veilInit = false, audioPlaying = false;
+    const bgm = document.getElementById('bgm');
+    const audioTip = document.getElementById('audioTip');
+
+    bgm.addEventListener('error', () => { audioTip.style.display = 'block'; });
+
+    function playAudioOnce() {
+      if (audioPlaying) return;
+      bgm.volume = 0.65;
+      bgm.play().then(() => {
+        audioPlaying = true;
+        audioTip.style.display = 'none';
+        const btn = document.getElementById('audioBtn');
+        btn.classList.remove('muted'); btn.textContent = '♫ 十年';
+      }).catch(() => {});
+    }
+
+    function toggleAudio() {
+      const btn = document.getElementById('audioBtn');
+      if (bgm.paused) {
+        bgm.volume = 0.65;
+        bgm.play().then(() => {
+          audioPlaying = true; audioTip.style.display = 'none';
+          btn.classList.remove('muted'); btn.textContent = '♫ 十年';
+        }).catch(() => { audioTip.style.display = 'block'; });
+      } else {
+        bgm.pause(); audioPlaying = false;
+        btn.classList.add('muted'); btn.textContent = '♪ 十年';
+      }
+    }
+
+    function goToPage(idx) {
+      if (idx < 0 || idx >= pages.length || idx === cur) return;
+      playAudioOnce(); cur = idx;
+      const ov = document.getElementById('warpOverlay'), bm = document.getElementById('scanBeam');
+      ov.classList.remove('active'); bm.classList.remove('active');
+      void ov.offsetWidth; ov.classList.add('active'); bm.classList.add('active');
+      pages.forEach((id, i) => document.getElementById(id).classList.toggle('active', i === idx));
+      document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+      if (idx !== 1 && chaosTimer) { clearInterval(chaosTimer); chaosTimer = null; }
+      if (idx === 3) initVeil();
+      if (idx === 4) launchConfetti(32);
+      if (idx === 5) launchConfetti(18);
+    }
+
+    function resetAll() {
+      tearDone = false; veilInit = false;
+      const strip = document.getElementById('tearStrip');
+      strip.classList.remove('torn'); strip.style.transform = '';
+      document.getElementById('p1Next').style.display = 'none';
+      document.getElementById('shellLid').classList.remove('popped');
+      document.getElementById('veilCanvas').classList.remove('cleared');
+      const b = document.getElementById('p3Next'); b.style.opacity = '0'; b.style.pointerEvents = 'none';
+      goToPage(0);
+    }
+
+    (function () {
+      const strip = document.getElementById('tearStrip');
+      let sx = null;
+      const done = () => { playAudioOnce(); if (tearDone) return; tearDone = true; strip.classList.add('torn'); trigger2026(); };
+      strip.addEventListener('pointerdown', e => { playAudioOnce(); sx = e.clientX; strip.setPointerCapture(e.pointerId); });
+      strip.addEventListener('pointermove', e => {
+        if (sx === null || tearDone) return;
+        const dx = Math.max(0, e.clientX - sx);
+        strip.style.transition = 'none'; strip.style.transform = `translateX(${dx}px) rotate(${dx*0.06}deg)`;
+        if (dx > 110) { sx = null; strip.style.transition = ''; done(); }
+      });
+      strip.addEventListener('pointerup', () => { if (!tearDone) { sx = null; strip.style.transition = ''; strip.style.transform = ''; } });
+      strip.addEventListener('click', done);
+    })();
+
+    function trigger2026() {
+      playAudioOnce();
+      const words = ['国际政局动荡','全球股市跳水📉','打仗💣','崩盘','通货膨胀','内卷','加班','水逆','吧啦吧啦','乱七八糟','⚡️','💥','焦虑','熬夜','？？？'];
+      const colors = ['#ff4d6d','#ffd166','#00f5d4','#f8f9fa','#ff9f1c','#f72585'];
+      const spawn = () => {
+        const el = document.createElement('div');
+        el.className = 'chaos-item';
+        el.textContent = words[Math.floor(Math.random()*words.length)];
+        el.style.left = (Math.random()*86) + 'vw';
+        el.style.fontSize = (14 + Math.random()*13) + 'px';
+        el.style.color = colors[Math.floor(Math.random()*colors.length)];
+        el.style.animationDuration = (3.6 + Math.random()*2.2) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 6500);
+      };
+      for (let i = 0; i < 12; i++) setTimeout(spawn, i * 180);
+      if (!chaosTimer) chaosTimer = setInterval(() => { spawn(); spawn(); }, 680);
+      document.getElementById('p1Next').style.display = 'inline-block';
+    }
+
+    function popShellLid() { playAudioOnce(); document.getElementById('shellLid').classList.add('popped'); }
+
+    function initVeil() {
+      const c = document.getElementById('veilCanvas'), r = c.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      c.width = r.width; c.height = r.height;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0,0,c.width,c.height);
+      g.addColorStop(0,'rgba(140,175,210,0.94)'); g.addColorStop(1,'rgba(28,42,68,0.96)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,c.width,c.height);
+      if (veilInit) return; veilInit = true;
+      let draw = false, n = 0;
+      const scratch = e => {
+        if (!draw) return; playAudioOnce();
+        const cr = c.getBoundingClientRect();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath(); ctx.arc(e.clientX - cr.left, e.clientY - cr.top, 30, 0, Math.PI*2); ctx.fill();
+        if (++n > 26) { c.classList.add('cleared'); const b = document.getElementById('p3Next'); b.style.opacity='1'; b.style.pointerEvents='auto'; }
+      };
+      c.addEventListener('pointerdown', e => { draw = true; scratch(e); });
+      c.addEventListener('pointermove', scratch);
+      window.addEventListener('pointerup', () => { draw = false; });
+    }
+
+    function launchConfetti(count) {
+      const icons = ['🎊','✨','🎉','🐷','💖','🌟'];
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div'); el.className = 'confetti';
+        el.textContent = icons[Math.floor(Math.random()*icons.length)];
+        el.style.left = (Math.random()*96) + 'vw';
+        el.style.animationDuration = (2.5 + Math.random()*2.2) + 's';
+        document.body.appendChild(el); setTimeout(() => el.remove(), 5500);
+      }
+    }
+
+    let sy = 0, sx = 0;
+    document.addEventListener('touchstart', e => {
+      if (e.target.closest('#tearStrip') || e.target.id === 'veilCanvas') return;
+      sy = e.touches[0].clientY; sx = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (e.target.closest('#tearStrip') || e.target.id === 'veilCanvas') return;
+      const dy = sy - e.changedTouches[0].clientY, dx = sx - e.changedTouches[0].clientX;
+      if (dy > 60 || dx > 60) goToPage(cur + 1);
+      else if (dy < -60 || dx < -60) goToPage(cur - 1);
+    }, { passive: true });
+  </script>
+</body>
+</html>
